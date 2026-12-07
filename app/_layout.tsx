@@ -1,3 +1,6 @@
+// Must stay the first import: live updates need these globals before
+// @sanity/client is used. See sanity/polyfills.ts.
+import '@/sanity/polyfills';
 import Loading from '@/components/Loading';
 import SanityVisualEditing from '@/components/SanityVisualEditing';
 import { useColorScheme } from '@/hooks/useColorScheme';

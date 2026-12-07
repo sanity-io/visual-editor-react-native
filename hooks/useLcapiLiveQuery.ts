@@ -11,8 +11,9 @@ export interface LiveQueryResult<T> {
 /**
  * Live-updating GROQ query backed directly by the Sanity Live Content API.
  *
- * Works on any platform that has `client.live.events()` (native iOS/Android via
- * the XHR EventSource polyfill, and web browsers via native EventSource). It:
+ * Works on native iOS/Android and in web browsers. On native, `client.live.events()`
+ * needs the globals and streaming `fetch` that `sanity/polyfills.ts` adds, which
+ * `app/_layout.tsx` imports first. It:
  *   1. fetches the query and remembers the `syncTags` it returns,
  *   2. subscribes to `client.live.events()`, and
  *   3. refetches whenever a live event's tags overlap the stored tags
