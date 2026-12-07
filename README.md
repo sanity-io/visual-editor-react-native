@@ -268,9 +268,9 @@ Presentation is detected once at module load via `isMaybePresentation()` (it's f
 Notes:
 
 - This streams **published** content and needs no token. To also stream **drafts**, create the client with a viewer token + `useCdn: false` and pass `{ includeDrafts: true }` to `client.live.events()` — but **never ship a token in a client bundle** (see "Querying private data outside Presentation mode" above).
-- `client.live.events()` works in React Native because `@sanity/client` resolves its `react-native` export condition to an XHR-based EventSource polyfill (`event-source-polyfill`). No extra Metro shim is required. In web browsers it uses the native `EventSource`.
+- On native iOS/Android, `client.live.events()` needs polyfills with `@sanity/client` 8.x. Version 8 streams live events with the `eventsource` package, which needs the `Event`, `EventTarget` and `MessageEvent` globals and a `fetch` that streams the response body. Hermes doesn't provide all of these, so [/sanity/polyfills.ts](/sanity/polyfills.ts) adds them and points `fetch` at `expo/fetch` on native. [/app/\_layout.tsx](/app/_layout.tsx) imports it first. Without it, the first live query throws "Server-sent events ... are not supported in this environment". Fetching with `client.fetch` works without it. The web build uses the browser's own APIs.
 - For the web build outside Presentation, make sure the origin (e.g. `http://localhost:8081`) is in your project's CORS origins at [sanity.io/manage](https://www.sanity.io/manage), otherwise the `client.fetch` and live event stream will be blocked by the browser.
-- Each `useLiveQuery` instance opens its own event stream. The Live Content API has connection limits, so if you fan out to many simultaneous queries consider sharing a single `client.live.events()` subscription; on a `goaway` event you may also want to fall back to polling.
+- `useLiveQuery` instances don't each open their own event stream: `client.live.events()` reuses one connection for calls with the same client configuration and options. The Live Content API has connection limits, so on a `goaway` event you may want to fall back to polling.
 
 For further example/starting point implementations, check the [`lcapi-examples` Github Repo](https://github.com/sanity-io/lcapi-examples/tree/main).
 

@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Weekly run against the newest @sanity/client, so a client release that
+  # breaks the starter shows up before people copying it hit it.
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build (${{ matrix.client }} client)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        client: [locked, latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Use the newest @sanity/client
+        if: matrix.client == 'latest'
+        run: pnpm add @sanity/client@latest
+
+      - name: Typecheck
+        run: pnpm exec tsc --noEmit
+
+      - name: Lint
+        run: pnpm lint
+
+      # Bundles the app with Metro for each platform. Catches module
+      # resolution and syntax problems in dependencies; it doesn't run the app.
+      - name: Bundle for web, iOS and Android
+        run: pnpm exec expo export --platform web --platform ios --platform android --output-dir dist
+        env:
+          EXPO_PUBLIC_SANITY_PROJECT_ID: ci0000000
+          EXPO_PUBLIC_SANITY_DATASET: production
+          EXPO_PUBLIC_SANITY_STUDIO_URL: http://localhost:3333
