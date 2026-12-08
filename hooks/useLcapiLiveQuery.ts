@@ -12,7 +12,7 @@ export interface LiveQueryResult<T> {
  * Live-updating GROQ query backed directly by the Sanity Live Content API.
  *
  * Works on native iOS/Android and in web browsers. On native, `client.live.events()`
- * needs the globals and streaming `fetch` that `sanity/polyfills.ts` adds, which
+ * needs the globals that `sanity/polyfills.ts` adds, which
  * `app/_layout.tsx` imports first. It:
  *   1. fetches the query and remembers the `syncTags` it returns,
  *   2. subscribes to `client.live.events()`, and
@@ -80,6 +80,10 @@ export function useLcapiLiveQuery<T>(
         }
       },
       error: (err) => {
+        // Without this warning a broken live connection is invisible: the
+        // screen keeps showing the first result and never updates. The most
+        // common cause on native is a missing `sanity/polyfills.ts` import.
+        console.warn('[useLcapiLiveQuery] Live updates stopped:', err);
         if (!cancelled) {
           setError(err instanceof Error ? err : new Error(String(err)));
         }
